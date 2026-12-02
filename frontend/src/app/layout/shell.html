@@ -14,6 +14,11 @@
     </nav>
 
     <div class="side-foot">
+      @if (demo) {
+        <p class="demo-note" title="This is the demo version. Your account and data are saved only in this browser.">
+          <i class="fa-solid fa-flask"></i> Demo · saved in this browser
+        </p>
+      }
       <a routerLink="/settings" routerLinkActive="on" class="me">
         <span class="avatar">{{ initial() }}</span>
         <span class="me-text">

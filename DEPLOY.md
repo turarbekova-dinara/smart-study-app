@@ -1,5 +1,22 @@
 # Smart Study-ді интернетке шығару (тест режимі)
 
+## ⚡ Ең оңай жол: тек Vercel (demo режимі)
+
+Сервер керек емес. `frontend/src/environments/environment.ts` ішінде `demoMode: true` тұр: барлық аккаунт пен деректер
+қолданушының **өз браузерінде** сақталады.
+
+1. https://vercel.com → GitHub арқылы кіріңіз → **Add New → Project** → `smart-study-app` → **Import**.
+2. **Root Directory** → **Edit** → `frontend` таңдаңыз.
+3. **Deploy** басыңыз. 1–2 минуттан кейін `https://smart-study-....vercel.app` дайын.
+
+Шектеулері: басқа телефон/браузерде деректер көрінбейді, email арқылы құпиясөзді қалпына келтіру жоқ,
+браузер деректерін тазаласа бәрі өшеді. Көрсету, қорғау, портфолио үшін жеткілікті.
+Әр `git push` жасаған сайын Vercel сайтты өзі жаңартады.
+
+---
+
+## Толық нұсқа: Railway (backend) + Vercel (frontend)
+
 Нәтижесінде екі мекенжай болады:
 - **Frontend** (сайттың өзі): `https://smart-study-....vercel.app`, **Vercel**-де тегін.
 - **Backend** (API + база): `https://....up.railway.app`, **Railway**-де (Hobby жоспары, айына $5).
@@ -74,9 +91,11 @@ Railway-дің арзан жоспарлары SMTP-ны жауып тастай
 
 ## 3. Frontend → Vercel
 
-1. `frontend/src/environments/environment.ts` файлын ашып, `apiUrl` мәнін Railway мекенжайыңызға ауыстырыңыз:
+1. `frontend/src/environments/environment.ts` файлын ашып, demo режимін өшіріп, `apiUrl` мәнін Railway мекенжайыңызға ауыстырыңыз:
    ```ts
+   demoMode: false,
    apiUrl: 'https://smart-study-api.up.railway.app/api',
+   showDemoLogin: false,
    ```
    Commit + push жасаңыз.
 2. https://vercel.com → **Add New → Project →** `smart-study-app` таңдаңыз.

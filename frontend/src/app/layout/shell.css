@@ -109,3 +109,6 @@
 .nav a { transition: background .25s, color .25s, padding .25s var(--ease); }
 .nav a:hover { padding-left: 18px; }
 @media (max-width: 900px) { .search-btn { min-width: 0; } .search-btn span, .search-btn kbd { display: none; } .search-btn { border: 0; background: none; } }
+
+.demo-note { margin: 0 0 8px; padding: 8px 10px; border-radius: 12px; font-size: var(--fs-xs); color: var(--text-3); background: var(--panel-2); display: flex; gap: 8px; align-items: center; cursor: help; }
+.demo-note i { color: var(--accent-ink); }

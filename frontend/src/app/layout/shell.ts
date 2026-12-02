@@ -9,6 +9,7 @@ import { BACKDROPS, PALETTES, ThemeService } from '../core/theme.service';
 import { CommandPaletteService } from './command-palette';
 import { AppearancePickerComponent } from './appearance-picker';
 import { FloatingWidgetsComponent } from './floating-widgets';
+import { environment } from '../../environments/environment';
 
 interface NavItem { path: string; label: string; icon: string; exact?: boolean; }
 
@@ -25,6 +26,7 @@ export class ShellComponent {
   sound = inject(SoundService);
   private router = inject(Router);
 
+  demo = environment.demoMode;
   palette = inject(CommandPaletteService);
   backdrops = BACKDROPS;
   palettes = PALETTES;

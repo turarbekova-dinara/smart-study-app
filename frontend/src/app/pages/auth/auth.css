@@ -45,3 +45,6 @@ em { font-style: normal; color: var(--text-3); font-weight: 500; }
 .forgot { align-self: center; font-size: var(--fs-sm); color: var(--accent-ink); font-weight: 600; text-decoration: none; }
 .forgot:hover { text-decoration: underline; }
 .hint { font-size: var(--fs-xs); color: var(--text-3); text-align: center; }
+
+.demo-hint { display: flex; gap: 8px; align-items: flex-start; text-align: left; }
+.demo-hint i { color: var(--accent-ink); margin-top: 3px; }

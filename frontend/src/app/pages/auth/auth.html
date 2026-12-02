@@ -67,12 +67,15 @@
       </button>
 
       @if (!isRegister()) {
-        <a routerLink="/forgot-password" class="forgot">Forgot your password?</a>
+        @if (!demoMode) { <a routerLink="/forgot-password" class="forgot">Forgot your password?</a> }
         @if (showDemo) {
           <button class="btn ghost demo" type="button" (click)="useDemo()" [disabled]="loading()">Try the demo account</button>
         }
       } @else {
         <p class="hint">At least 8 characters. Avoid common words and numbers-only passwords.</p>
+      }
+      @if (demoMode) {
+        <p class="hint demo-hint"><i class="fa-solid fa-flask"></i> Demo version: your account and data are saved only in this browser. Another device or browser starts empty.</p>
       }
     </form>
   </section>

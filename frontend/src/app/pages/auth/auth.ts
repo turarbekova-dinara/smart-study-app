@@ -26,6 +26,7 @@ export class AuthComponent {
   password = '';
   confirm = '';
   showDemo = environment.showDemoLogin;
+  demoMode = environment.demoMode;
   showPassword = signal(false);
   loading = signal(false);
   error = signal('');
