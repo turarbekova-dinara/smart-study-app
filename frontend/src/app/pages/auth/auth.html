@@ -1,0 +1,79 @@
+<div class="auth">
+  <section class="intro">
+    <a routerLink="/login" class="brand"><span class="mark"><i class="fa-solid fa-book-open"></i></span> Smart Study</a>
+
+    <h1>Your whole study day, on one desk.</h1>
+    <p class="lede">Plan tasks, keep notes, time your focus and put on some rain - without juggling five apps.</p>
+
+    <ul class="features">
+      @for (f of features; track f.text) {
+        <li><i [class]="f.icon"></i>{{ f.text }}</li>
+      }
+    </ul>
+
+    <figure class="art">
+      <img src="study-girl.jpg" alt="Illustration of a student studying by a window with headphones on">
+      <figcaption>
+        <span class="eq"><i></i><i></i><i></i></span>
+        Lo-fi beat · Rain
+      </figcaption>
+    </figure>
+  </section>
+
+  <section class="form-side">
+    <form class="card panel" (ngSubmit)="submit()" novalidate>
+      <h2>{{ isRegister() ? 'Create your account' : 'Log in' }}</h2>
+      <p class="sub">
+        @if (isRegister()) { Already have one? <a routerLink="/login">Log in</a> }
+        @else { New here? <a routerLink="/register">Create an account</a> }
+      </p>
+
+      <label class="field">
+        <span>{{ isRegister() ? 'Username' : 'Username or email' }}</span>
+        <input class="input" name="username" autocomplete="username" [(ngModel)]="username" autofocus>
+      </label>
+
+      @if (isRegister()) {
+        <label class="field">
+          <span>Email <em>for password recovery</em></span>
+          <input class="input" type="email" name="email" autocomplete="email" [(ngModel)]="email">
+        </label>
+      }
+
+      <label class="field">
+        <span>Password</span>
+        <div class="pw">
+          <input class="input" [type]="showPassword() ? 'text' : 'password'" name="password"
+                 [autocomplete]="isRegister() ? 'new-password' : 'current-password'" [(ngModel)]="password">
+          <button type="button" class="icon-btn" (click)="showPassword.set(!showPassword())"
+                  [attr.aria-label]="showPassword() ? 'Hide password' : 'Show password'">
+            <i [class]="showPassword() ? 'fa-regular fa-eye-slash' : 'fa-regular fa-eye'"></i>
+          </button>
+        </div>
+      </label>
+
+      @if (isRegister()) {
+        <label class="field">
+          <span>Repeat password</span>
+          <input class="input" [type]="showPassword() ? 'text' : 'password'" name="confirm" autocomplete="new-password" [(ngModel)]="confirm">
+        </label>
+      }
+
+      @if (error()) { <p class="error" role="alert"><i class="fa-solid fa-circle-exclamation"></i> {{ error() }}</p> }
+
+      <button class="btn primary big" type="submit" [disabled]="loading()">
+        @if (loading()) { <i class="fa-solid fa-spinner fa-spin"></i> }
+        {{ isRegister() ? 'Create account' : 'Log in' }}
+      </button>
+
+      @if (!isRegister()) {
+        <a routerLink="/forgot-password" class="forgot">Forgot your password?</a>
+        @if (showDemo) {
+          <button class="btn ghost demo" type="button" (click)="useDemo()" [disabled]="loading()">Try the demo account</button>
+        }
+      } @else {
+        <p class="hint">At least 8 characters. Avoid common words and numbers-only passwords.</p>
+      }
+    </form>
+  </section>
+</div>

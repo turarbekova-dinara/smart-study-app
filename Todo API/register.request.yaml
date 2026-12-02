@@ -1,12 +1,8 @@
 $kind: http-request
 name: register
-url: http://127.0.0.1:8000/api/login/
+url: http://127.0.0.1:8000/api/auth/register/
 method: POST
 body:
   type: json
-  content: "{\"username\":\"assylzhan\",\r
-
-    \  \"password\":\"assylzhan\"\r
-
-    }"
-order: 1776705812070
+  content: '{"username":"assylzhan","password":"assylzhan123"}'
+order: 1

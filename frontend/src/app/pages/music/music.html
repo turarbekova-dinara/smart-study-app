@@ -1,71 +1,79 @@
-<div class="music-page">
-
-  <!-- шапка -->
-  <div class="hero">
-    <div class="hero-overlay">
-      <h1>Songs for Studying</h1>
-      <p>Focus. Relax. Learn.</p>
-    </div>
-  </div>
-
-  <!-- категории -->
-  <div class="categories">
-    <button *ngFor="let cat of categories"
-            (click)="selectCategory(cat)"
-            [class.active]="selectedCategory === cat">
-      {{ cat }}
-    </button>
-  </div>
-
-  <!-- список треков -->
-  <div class="track-list">
-    <div *ngFor="let track of filteredTracks; let i = index"
-         class="track-item"
-         [class.playing]="currentTrack?.id === track.id"
-         (click)="playTrack(track)">
-
-      <div class="track-num">
-        <span *ngIf="currentTrack?.id !== track.id">{{ i + 1 }}</span>
-        <span *ngIf="currentTrack?.id === track.id" class="playing-icon">
-          {{ isPlaying ? '▶' : '⏸' }}
-        </span>
+<div class="page">
+  <section class="hero">
+    <figure class="art" [class.live]="s.playing()">
+      <img src="study-girl.jpg" alt="Illustration of a student studying with headphones on">
+    </figure>
+    <div class="hero-text">
+      <h1>Sounds to study to</h1>
+      <p class="muted">Mix rain, waves, fire and a lo-fi beat. Everything plays right in your browser and keeps going while you switch pages.</p>
+      <div class="hero-controls">
+        <button class="btn lamp big" (click)="s.togglePlay()">
+          <i [class]="s.playing() ? 'fa-solid fa-stop' : 'fa-solid fa-play'"></i>
+          {{ s.playing() ? 'Stop sounds' : 'Play mix' }}
+        </button>
+        <label class="master">
+          <i class="fa-solid fa-volume-low"></i>
+          <input type="range" min="0" max="1" step="0.01" [value]="s.master()" (input)="s.setMaster(num($event))" aria-label="Master volume">
+        </label>
       </div>
-
-      <div class="track-info">
-        <span class="track-title">{{ track.title }}</span>
-        <span class="track-category">{{ track.category }}</span>
+      <div class="chips presets">
+        @for (p of presets; track p.name) {
+          <button class="chip" [class.on]="presetActive(p.mix)" (click)="s.applyPreset(p.mix)">{{ p.name }}</button>
+        }
       </div>
-
-      <div class="track-duration">--:--</div>
     </div>
-  </div>
+  </section>
 
-  <!-- плеер снизу -->
-  <div class="player" *ngIf="currentTrack">
-    <div class="player-info">
-      <span class="player-title">{{ currentTrack.title }}</span>
-      <span class="player-category">{{ currentTrack.category }}</span>
+  <section class="mixer">
+    @for (snd of sounds; track snd.id) {
+      <div class="tile panel" [class.on]="isOn(snd.id) && s.playing()">
+        <button class="tile-btn" (click)="s.toggleSound(snd.id)" [attr.aria-pressed]="isOn(snd.id)">
+          <span class="ico"><i [class]="snd.icon"></i></span>
+          <span class="txt"><strong>{{ snd.name }}</strong><small>{{ snd.hint }}</small></span>
+        </button>
+        <input type="range" min="0" max="1" step="0.01" [value]="vol(snd.id)" (input)="s.setVolume(snd.id, num($event))"
+               [attr.aria-label]="snd.name + ' volume'" [style.--v]="vol(snd.id)">
+      </div>
+    }
+  </section>
+
+  <section class="own panel">
+    <div class="own-head">
+      <div>
+        <h2>Your own music</h2>
+        <p class="muted small">Pick audio files from your computer. They play here and are never uploaded.</p>
+      </div>
+      <label class="btn">
+        <i class="fa-solid fa-folder-open"></i> Add files
+        <input type="file" accept="audio/*" multiple (change)="s.addFiles($any($event.target).files); $any($event.target).value = ''" class="sr-only">
+      </label>
     </div>
 
-    <div class="player-controls">
-      <button (click)="prevTrack()">⏮</button>
-      <button class="play-btn" (click)="togglePlay()">
-        {{ isPlaying ? '⏸' : '▶' }}
-      </button>
-      <button (click)="nextTrack()">⏭</button>
-    </div>
-
-    <div class="player-progress">
-      <span>{{ formatTime(currentTime) }}</span>
-      <input type="range" min="0" max="100" [value]="progress" (input)="onSeek($event)">
-      <span>{{ formatTime(duration) }}</span>
-    </div>
-
-    <div class="player-volume">
-      🔊
-      <input type="range" min="0" max="1" step="0.01"
-             [value]="volume" (input)="onVolumeChange($event)">
-    </div>
-  </div>
-
+    @if (s.tracks().length) {
+      <div class="player">
+        <button class="icon-btn" (click)="s.prevTrack()" aria-label="Previous"><i class="fa-solid fa-backward-step"></i></button>
+        <button class="pp" (click)="s.toggleTrack()" [attr.aria-label]="s.trackPlaying() ? 'Pause' : 'Play'">
+          <i [class]="s.trackPlaying() ? 'fa-solid fa-pause' : 'fa-solid fa-play'"></i>
+        </button>
+        <button class="icon-btn" (click)="s.nextTrack()" aria-label="Next"><i class="fa-solid fa-forward-step"></i></button>
+        <span class="tm">{{ fmt(s.trackTime()) }}</span>
+        <input type="range" min="0" max="1" step="0.001" class="seek" aria-label="Seek"
+               [value]="s.trackDuration() ? s.trackTime() / s.trackDuration() : 0" (input)="s.seek(num($event))">
+        <span class="tm">{{ fmt(s.trackDuration()) }}</span>
+      </div>
+      <ol class="tracks">
+        @for (tr of s.tracks(); track tr.url; let i = $index) {
+          <li [class.cur]="i === s.trackIndex()">
+            <button class="tr-main" (click)="s.playTrack(i)">
+              <span class="n">
+                @if (i === s.trackIndex() && s.trackPlaying()) { <span class="eq"><i></i><i></i><i></i></span> } @else { {{ i + 1 }} }
+              </span>
+              {{ tr.name }}
+            </button>
+            <button class="icon-btn danger" (click)="s.removeTrack(i)" [attr.aria-label]="'Remove ' + tr.name"><i class="fa-solid fa-xmark"></i></button>
+          </li>
+        }
+      </ol>
+    }
+  </section>
 </div>

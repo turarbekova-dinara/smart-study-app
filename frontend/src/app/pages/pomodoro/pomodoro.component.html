@@ -1,50 +1,111 @@
-<div class="page">
-  <div class="card">
-
-    <div class="modes">
-      <button [class.active]="!(ps.isBreak$ | async)" (click)="ps.reset()">Work</button>
-      <button [class.active]="ps.isBreak$ | async" class="break-btn">Break</button>
+<div class="page focus-page" [attr.data-mode]="t.mode()">
+  <div class="stage">
+    <div class="modes" role="tablist">
+      @for (m of modes; track m.id) {
+        <button role="tab" [class.on]="t.mode() === m.id" [attr.aria-selected]="t.mode() === m.id" (click)="t.switchMode(m.id)">{{ m.label }}</button>
+      }
     </div>
 
-    <div class="ring-wrap">
-      <svg viewBox="0 0 200 200">
-        <circle cx="100" cy="100" r="85" class="ring-bg"/>
-        <circle cx="100" cy="100" r="85" class="ring-fill"
-                [class.break-ring]="ps.isBreak$ | async"
-                [style.stroke-dashoffset]="534 - (534 * (ps.progress$ | async)! / 100)"/>
+    <div class="dial" [class.running]="t.running()">
+      <svg viewBox="0 0 320 320" aria-hidden="true">
+        <circle cx="160" cy="160" [attr.r]="R" class="track" />
+        <circle cx="160" cy="160" [attr.r]="R" class="fill" [attr.stroke-dasharray]="C" [style.stroke-dashoffset]="offset()" />
       </svg>
-      <div class="ring-center">
-        <div class="ring-label">{{ (ps.isBreak$ | async) ? '☕ Break' : '📚 Work' }}</div>
-        <div class="ring-time">{{ ps.display }}</div>
+      <div class="dial-text">
+        <span class="time" role="timer" aria-live="off">{{ t.display() }}</span>
+        <span class="what">
+          @if (t.mode() === 'focus') { {{ t.taskTitle() || 'Focus' }} }
+          @else if (t.mode() === 'short') { Stretch, drink some water }
+          @else { Long break - step away from the screen }
+        </span>
       </div>
     </div>
 
     <div class="controls">
-      <button class="ctrl-btn" (click)="ps.reset()">↺</button>
-      <button class="main-btn" [class.running]="ps.isRunning$ | async" (click)="ps.startStop()">
-        {{ (ps.isRunning$ | async) ? '⏸' : '▶' }}
+      <button class="round-btn" (click)="t.reset()" aria-label="Restart this block" title="Restart"><i class="fa-solid fa-rotate-left"></i></button>
+      <button class="play" (click)="t.toggle()" [attr.aria-label]="t.running() ? 'Pause' : 'Start'">
+        <i [class]="t.running() ? 'fa-solid fa-pause' : 'fa-solid fa-play'"></i>
       </button>
-      <button class="ctrl-btn" (click)="ps.nextSession()">⏭</button>
+      <button class="round-btn" (click)="t.skip()" aria-label="Skip to the next block" title="Skip"><i class="fa-solid fa-forward-step"></i></button>
     </div>
 
-    <div class="settings">
-      <div class="setting-row">
-        <span>Work</span>
-        <div class="setting-btns">
-          <button (click)="workInput = workInput > 1 ? workInput - 1 : 1; onWorkChange()">−</button>
-          <span>{{ workInput }} min</span>
-          <button (click)="workInput = workInput + 1; onWorkChange()">+</button>
-        </div>
-      </div>
-      <div class="setting-row">
-        <span>Break</span>
-        <div class="setting-btns">
-          <button (click)="breakInput = breakInput > 1 ? breakInput - 1 : 1; onBreakChange()">−</button>
-          <span>{{ breakInput }} min</span>
-          <button (click)="breakInput = breakInput + 1; onBreakChange()">+</button>
-        </div>
-      </div>
+    <div class="cycle" [attr.aria-label]="t.round() + ' of ' + t.settings().longEvery + ' focus blocks before a long break'">
+      @for (d of roundDots(); track $index) { <span [class.done]="d"></span> }
+      <small>{{ t.round() }}/{{ t.settings().longEvery }} before a long break · Space to start or pause</small>
     </div>
-
   </div>
+
+  <aside class="side">
+    <section class="panel box">
+      <h2>Working on</h2>
+      <label class="field"><span>Task</span>
+        <select class="select" [ngModel]="selectedTask()" (ngModelChange)="pickTask($event)">
+          <option [ngValue]="null">Nothing specific</option>
+          @for (task of tasks(); track task.id) { <option [ngValue]="task.id">{{ task.title }}</option> }
+        </select>
+      </label>
+      <label class="field"><span>Subject</span>
+        <select class="select" [ngModel]="t.subjectId()" (ngModelChange)="pickSubject($event)">
+          <option [ngValue]="null">No subject</option>
+          @for (s of subjects(); track s.id) { <option [ngValue]="s.id">{{ s.name }}</option> }
+        </select>
+      </label>
+      <p class="faint small">Finished focus blocks are saved to your stats with this task and subject.</p>
+    </section>
+
+    <section class="panel box">
+      <div class="box-head">
+        <h2>Background sound</h2>
+        <a routerLink="/sounds" class="small muted">Mixer</a>
+      </div>
+      <div class="sound-grid">
+        @for (s of quickSounds; track s.id) {
+          <button class="snd" [class.on]="soundOn(s.id)" (click)="sound.toggleSound(s.id)" [attr.aria-pressed]="soundOn(s.id)">
+            <i [class]="s.icon"></i><span>{{ s.name }}</span>
+          </button>
+        }
+      </div>
+    </section>
+
+    <section class="panel box">
+      <div class="box-head">
+        <h2>Today</h2>
+        <span class="small muted">{{ todayMinutes() }} min</span>
+      </div>
+      @for (s of today(); track s.id) {
+        <div class="log">
+          <span class="log-time">{{ s.created_at | date: 'HH:mm' }}</span>
+          <span class="log-what">{{ s.task_title || s.subject_name || 'Focus block' }}</span>
+          <span class="log-min">{{ s.minutes }}m</span>
+        </div>
+      } @empty {
+        <p class="faint small">Your finished focus blocks will show up here.</p>
+      }
+    </section>
+
+    <section class="panel box">
+      <button class="box-head toggle" (click)="showSettings.set(!showSettings())" [attr.aria-expanded]="showSettings()">
+        <h2>Timer settings</h2>
+        <i class="fa-solid" [class.fa-chevron-down]="!showSettings()" [class.fa-chevron-up]="showSettings()"></i>
+      </button>
+      @if (showSettings()) {
+        <div class="settings">
+          @for (row of [{ k: 'focus', l: 'Focus', step: 5, u: 'min' }, { k: 'short', l: 'Short break', step: 1, u: 'min' }, { k: 'long', l: 'Long break', step: 5, u: 'min' }, { k: 'longEvery', l: 'Long break after', step: 1, u: 'blocks' }]; track row.k) {
+            <div class="set-row">
+              <span>{{ row.l }}</span>
+              <div class="stepper">
+                <button (click)="setLen($any(row.k), -row.step)" [attr.aria-label]="'Less ' + row.l">−</button>
+                <strong>{{ $any(t.settings())[row.k] }} <small>{{ row.u }}</small></strong>
+                <button (click)="setLen($any(row.k), row.step)" [attr.aria-label]="'More ' + row.l">+</button>
+              </div>
+            </div>
+          }
+          <label class="set-row check-row">
+            <span>Start the next block automatically</span>
+            <input type="checkbox" [ngModel]="t.settings().autoStart" (ngModelChange)="t.updateSettings({ autoStart: $event })">
+          </label>
+        </div>
+      }
+    </section>
+  </aside>
 </div>

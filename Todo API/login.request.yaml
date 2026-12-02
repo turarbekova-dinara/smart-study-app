@@ -1,0 +1,8 @@
+$kind: http-request
+name: login
+url: http://127.0.0.1:8000/api/auth/login/
+method: POST
+body:
+  type: json
+  content: '{"username":"demo","password":"demo12345"}'
+order: 2

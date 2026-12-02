@@ -1,0 +1,10 @@
+$kind: http-request
+name: addnote
+url: http://127.0.0.1:8000/api/notes/
+method: POST
+headers:
+  Authorization: Token PASTE_TOKEN_FROM_LOGIN
+body:
+  type: json
+  content: '{"title":"Normal forms","content":"1NF, 2NF, 3NF","color":"green"}'
+order: 8

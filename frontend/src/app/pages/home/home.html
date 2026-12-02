@@ -1,0 +1,162 @@
+<div class="page">
+  <header class="hello">
+    <div>
+      <p class="date">{{ today | date: 'EEEE, d MMMM' }}</p>
+      <h1>{{ greeting }}, {{ auth.name() }}.</h1>
+      @if (examIn(); as x) {
+        <a routerLink="/calendar" class="countdown" [class.soon]="x.days <= 2">
+          <span class="cd-num">{{ x.days }}</span>
+          <span><strong>{{ x.e.title }}</strong> {{ x.label }}@if (x.e.start_time) {, {{ x.e.start_time.slice(0, 5) }}}</span>
+        </a>
+      }
+    </div>
+    <a class="btn lamp" routerLink="/focus">
+      <i class="fa-solid fa-play"></i>
+      {{ timer.active() ? 'Back to your focus block' : 'Start a focus block' }}
+    </a>
+  </header>
+
+  @if (loadError()) {
+    <div class="panel empty">
+      <i class="fa-solid fa-plug-circle-xmark"></i>
+      <h3>Your dashboard didn’t load</h3>
+      <p>{{ loadError() }}</p>
+      <button class="btn" (click)="load()">Try again</button>
+    </div>
+  } @else {
+    @let s = stats();
+
+    @if (showOnboarding()) {
+      <section class="panel onboard">
+        <div class="ob-head">
+          <div>
+            <h2>Get set up in four steps</h2>
+            <p class="muted small">{{ stepsDone() }} of {{ steps().length }} done</p>
+          </div>
+          <button class="btn ghost sm" (click)="hideOnboarding()">Hide</button>
+        </div>
+        <div class="ob-bar"><i [style.width.%]="stepsDone() / steps().length * 100"></i></div>
+        <ol class="ob-steps">
+          @for (st of steps(); track st.label; let i = $index) {
+            <li [class.done]="st.done">
+              <span class="ob-num">@if (st.done) { <i class="fa-solid fa-check"></i> } @else { {{ i + 1 }} }</span>
+              <div class="ob-text"><strong>{{ st.label }}</strong><span>{{ st.hint }}</span></div>
+              @if (!st.done) { <a class="btn sm" [routerLink]="st.link">{{ st.cta }}</a> }
+            </li>
+          }
+        </ol>
+      </section>
+    }
+
+    <section class="focus panel">
+      <div class="ring-box">
+        <svg viewBox="0 0 200 200" class="ring" role="img" [attr.aria-label]="(s?.today_minutes ?? 0) + ' of ' + (s?.daily_goal_minutes ?? 0) + ' minutes focused today'">
+          <circle cx="100" cy="100" r="88" class="track" />
+          <circle cx="100" cy="100" r="88" class="fill" [style.stroke-dashoffset]="ringOffset()" />
+        </svg>
+        <div class="ring-text">
+          <strong>{{ s?.today_minutes ?? 0 }}</strong>
+          <span>min focused today</span>
+        </div>
+      </div>
+
+      <div class="today-side">
+        <div class="goal-wrap">
+          <button class="goal-btn" (click)="goalOpen.set(!goalOpen())" [attr.aria-expanded]="goalOpen()">
+            <span class="goal-ico"><i class="fa-solid fa-bullseye"></i></span>
+            <span class="goal-txt">
+              <small>Daily focus goal</small>
+              <strong>{{ goalLabel(s?.daily_goal_minutes ?? 120) }}</strong>
+            </span>
+            <span class="goal-pct">{{ (goalPct() * 100).toFixed(0) }}%</span>
+            <i class="fa-solid fa-pen edit"></i>
+          </button>
+          @if (goalOpen()) {
+            <div class="goal-pop panel">
+              <p class="faint small">How long do you want to focus each day?</p>
+              <div class="chips">
+                @for (g of goals; track g) {
+                  <button class="chip" [class.on]="g === s?.daily_goal_minutes" (click)="setGoal(g)">{{ goalLabel(g) }}</button>
+                }
+              </div>
+            </div>
+          }
+        </div>
+
+        <p class="goal-msg">
+          @if (!s || s.today_minutes === 0) { No focus yet today. One 25-minute block is a good start. }
+          @else if (goalPct() < 1) { {{ (s.daily_goal_minutes - s.today_minutes) }} min left to reach today’s goal. }
+          @else { Goal reached. Anything more is a bonus. }
+        </p>
+
+        <dl class="figures">
+          <div><dt>Day streak</dt><dd><i class="fa-solid fa-fire"></i> {{ s?.streak ?? 0 }}</dd></div>
+          <div><dt>Blocks today</dt><dd>{{ s?.sessions_today ?? 0 }}</dd></div>
+          <div><dt>Tasks done today</dt><dd>{{ s?.tasks?.done_today ?? 0 }}</dd></div>
+        </dl>
+
+        <a routerLink="/analytics" class="btn analytics-link"><i class="fa-solid fa-chart-line"></i> See your progress in Analytics</a>
+      </div>
+    </section>
+
+    <div class="cols">
+      <section class="panel list-card">
+        <div class="card-head">
+          <h2>Due soon</h2>
+          <a routerLink="/tasks" class="small muted">All tasks ({{ s?.tasks?.active ?? 0 }})</a>
+        </div>
+
+        <form class="quick" (ngSubmit)="quickAdd()">
+          <i class="fa-solid fa-plus"></i>
+          <input name="quick" [(ngModel)]="quickTitle" placeholder="Add a task for today" aria-label="Add a task for today">
+        </form>
+
+        @if (s && s.tasks.overdue > 0) {
+          <a routerLink="/tasks" class="overdue"><i class="fa-solid fa-triangle-exclamation"></i> {{ s.tasks.overdue }} overdue - review them</a>
+        }
+
+        @for (t of s?.due_soon ?? []; track t.id) {
+          <div class="task">
+            <button class="check" (click)="complete(t.id)" [attr.aria-label]="'Mark ' + t.title + ' as done'"><i class="fa-solid fa-check"></i></button>
+            <div class="task-main">
+              <span class="t-title">{{ t.title }}</span>
+              <span class="t-due" [class.late]="t.due_date < todayIso">{{ dueText(t.due_date) }}
+                @if (t.priority === 'high') { <b class="hi">High priority</b> }
+              </span>
+            </div>
+            <button class="icon-btn" (click)="focusOn(t)" title="Focus on this task" [attr.aria-label]="'Focus on ' + t.title"><i class="fa-solid fa-stopwatch"></i></button>
+          </div>
+        } @empty {
+          @if (s) { <p class="nothing">Nothing due in the next three days.</p> }
+          @else { <div class="skeleton" style="height: 120px"></div> }
+        }
+      </section>
+
+      <section class="panel list-card">
+        <div class="card-head">
+          <h2>Coming up</h2>
+          <a routerLink="/calendar" class="small muted">Open calendar</a>
+        </div>
+        @for (e of s?.upcoming_events ?? []; track e.id) {
+          <div class="event">
+            <div class="when" [style.--k]="kindColor(e.kind)">
+              <span>{{ e.date | date: 'MMM' }}</span>
+              <strong>{{ e.date | date: 'd' }}</strong>
+            </div>
+            <div class="task-main">
+              <span class="t-title">{{ e.title }}</span>
+              <span class="t-due">
+                {{ e.date === todayIso ? 'Today' : (e.date | date: 'EEEE') }}
+                @if (e.start_time) { · {{ e.start_time.slice(0, 5) }}@if (e.end_time) {–{{ e.end_time.slice(0, 5) }}} }
+              </span>
+            </div>
+            <span class="kind" [style.color]="kindColor(e.kind)">{{ e.kind }}</span>
+          </div>
+        } @empty {
+          @if (s) { <p class="nothing">No events planned. <a routerLink="/calendar">Add a class or exam</a>.</p> }
+          @else { <div class="skeleton" style="height: 120px"></div> }
+        }
+      </section>
+    </div>
+  }
+</div>

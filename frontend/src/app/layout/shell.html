@@ -1,0 +1,85 @@
+<div class="shell">
+  <aside class="side">
+    <a routerLink="/" class="brand" aria-label="Smart Study home">
+      <span class="mark"><i class="fa-solid fa-book-open"></i></span>
+      <span>Smart Study</span>
+    </a>
+
+    <nav class="nav" aria-label="Main">
+      @for (item of nav; track item.path) {
+        <a [routerLink]="item.path" routerLinkActive="on" [routerLinkActiveOptions]="{ exact: !!item.exact }">
+          <i [class]="item.icon"></i><span>{{ item.label }}</span>
+        </a>
+      }
+    </nav>
+
+    <div class="side-foot">
+      <a routerLink="/settings" routerLinkActive="on" class="me">
+        <span class="avatar">{{ initial() }}</span>
+        <span class="me-text">
+          <strong>{{ auth.name() }}</strong>
+          <small>Settings</small>
+        </span>
+      </a>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="top">
+      <a routerLink="/" class="brand mobile-only"><span class="mark"><i class="fa-solid fa-book-open"></i></span></a>
+      <button class="search-btn" (click)="palette.toggle()" aria-label="Search and commands">
+        <i class="fa-solid fa-magnifying-glass"></i>
+        <span>Search or jump to…</span>
+        <kbd>{{ isMac ? '⌘' : 'Ctrl' }} K</kbd>
+      </button>
+      <div class="top-spacer"></div>
+
+      <div class="pop-wrap">
+        <button class="icon-btn" (click)="bgOpen.set(!bgOpen()); menuOpen.set(false)" aria-label="Colours and background" title="Background">
+          <i class="fa-regular fa-image"></i>
+        </button>
+        @if (bgOpen()) {
+          <div class="pop bg-pop panel">
+            <app-appearance-picker />
+          </div>
+        }
+      </div>
+
+      <button class="icon-btn" (click)="theme.toggleTheme()" [attr.aria-label]="theme.theme() === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'" title="Light / dark">
+        <i class="fa-solid fa-circle-half-stroke"></i>
+      </button>
+
+      <div class="pop-wrap">
+        <button class="avatar-btn" (click)="menuOpen.set(!menuOpen()); bgOpen.set(false)" aria-label="Account menu">
+          <span class="avatar">{{ initial() }}</span>
+        </button>
+        @if (menuOpen()) {
+          <div class="pop menu panel" (click)="menuOpen.set(false)">
+            <p class="pop-title">Signed in as {{ auth.profile()?.username }}</p>
+            <a routerLink="/settings"><i class="fa-solid fa-gear"></i> Settings</a>
+            <a routerLink="/courses" class="mobile-only"><i class="fa-solid fa-graduation-cap"></i> Courses</a>
+            <a routerLink="/sounds" class="mobile-only"><i class="fa-solid fa-headphones"></i> Sounds</a>
+            <a routerLink="/analytics" class="mobile-only"><i class="fa-solid fa-chart-line"></i> Analytics</a>
+            <button (click)="logout()"><i class="fa-solid fa-arrow-right-from-bracket"></i> Log out</button>
+          </div>
+        }
+      </div>
+    </header>
+
+    @if (bgOpen() || menuOpen()) { <div class="click-catcher" (click)="closeMenus()"></div> }
+
+    <main class="content">
+      <router-outlet />
+    </main>
+  </div>
+
+  <app-floating-widgets />
+
+  <nav class="tabbar" aria-label="Main">
+    @for (item of nav.slice(0, 5); track item.path) {
+      <a [routerLink]="item.path" routerLinkActive="on" [routerLinkActiveOptions]="{ exact: !!item.exact }">
+        <i [class]="item.icon"></i><span>{{ item.label }}</span>
+      </a>
+    }
+  </nav>
+</div>

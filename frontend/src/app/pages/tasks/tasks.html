@@ -1,0 +1,136 @@
+<div class="page">
+  <header class="page-head">
+    <div>
+      <h1>Tasks</h1>
+      <p>{{ counts().active }} to do · {{ counts().done }} completed</p>
+    </div>
+  </header>
+
+  <form class="composer panel" (ngSubmit)="add()">
+    <label class="title-wrap" [class.shake]="titleError()">
+      <i class="fa-regular fa-circle-check"></i>
+      <input #titleInput class="title-in" name="title" [(ngModel)]="draft.title" (input)="titleError.set(false)"
+             placeholder="Type a task, e.g. Read chapter 4" aria-label="Task title" maxlength="200">
+    </label>
+    @if (titleError()) { <p class="title-err">Write what the task is first, then press Add task.</p> }
+    <div class="composer-row">
+      <select class="select" name="subject" [(ngModel)]="draft.subject" aria-label="Subject">
+        <option [ngValue]="null">No subject</option>
+        @for (s of subjects(); track s.id) { <option [ngValue]="s.id">{{ s.name }}</option> }
+      </select>
+      <select class="select" name="priority" [(ngModel)]="draft.priority" aria-label="Priority">
+        @for (p of priorities; track p.id) { <option [ngValue]="p.id">{{ p.label }} priority</option> }
+      </select>
+      <input class="input" type="date" name="due" [(ngModel)]="draft.due_date" aria-label="Due date">
+      <button class="btn primary" type="submit"><i class="fa-solid fa-plus"></i> Add task</button>
+    </div>
+  </form>
+
+  <div class="toolbar">
+    <div class="chips" role="tablist">
+      @for (v of views; track v.id) {
+        <button class="chip" role="tab" [class.on]="view() === v.id" [attr.aria-selected]="view() === v.id" (click)="view.set(v.id)">
+          {{ v.label }} <span class="count">{{ counts()[v.id] }}</span>
+        </button>
+      }
+    </div>
+    <label class="search">
+      <i class="fa-solid fa-magnifying-glass"></i>
+      <input [ngModel]="search()" (ngModelChange)="search.set($event)" placeholder="Search tasks" aria-label="Search tasks">
+    </label>
+  </div>
+
+  <div class="chips subjects">
+    <button class="chip" [class.on]="subjectFilter() === null" (click)="subjectFilter.set(null)">All subjects</button>
+    @for (s of subjects(); track s.id) {
+      <button class="chip" [class.on]="subjectFilter() === s.id" (click)="subjectFilter.set(subjectFilter() === s.id ? null : s.id)">
+        <span class="dot" [style.background]="s.color"></span>{{ s.name }}
+      </button>
+    }
+    @if (addingSubject()) {
+      <form class="new-subject" (ngSubmit)="createSubject()">
+        <input name="ns" [(ngModel)]="newSubject" placeholder="Subject name" aria-label="New subject name" autofocus (blur)="createSubject()">
+      </form>
+    } @else {
+      <button class="chip dashed" (click)="addingSubject.set(true)"><i class="fa-solid fa-plus"></i> New subject</button>
+    }
+  </div>
+
+  @if (loading()) {
+    <div class="stack"><div class="skeleton" style="height: 64px"></div><div class="skeleton" style="height: 64px"></div><div class="skeleton" style="height: 64px"></div></div>
+  } @else if (loadError()) {
+    <div class="panel empty"><i class="fa-solid fa-plug-circle-xmark"></i><h3>Tasks didn’t load</h3><p>{{ loadError() }}</p><button class="btn" (click)="load()">Try again</button></div>
+  } @else {
+    @for (g of groups(); track g.key) {
+      <section class="group">
+        <h2 [class]="g.key">{{ g.label }} <span>{{ g.tasks.length }}</span></h2>
+        <ul class="list panel">
+          @for (t of g.tasks; track t.id) {
+            <li class="row" [class.done]="t.completed" [attr.data-p]="t.priority">
+              <button class="check" [class.on]="t.completed" (click)="toggle(t)" [attr.aria-label]="(t.completed ? 'Mark as not done: ' : 'Mark as done: ') + t.title">
+                <i class="fa-solid fa-check"></i>
+              </button>
+              <div class="body" (dblclick)="openEdit(t)">
+                <span class="title">{{ t.title }}</span>
+                <span class="meta">
+                  @if (t.subject_name) { <span class="tag"><span class="dot" [style.background]="t.subject_color"></span>{{ t.subject_name }}</span> }
+                  @if (t.due_date && !t.completed) {
+                    <span class="due" [class.late]="t.due_date < today"><i class="fa-regular fa-calendar"></i> {{ dueLabel(t) }}</span>
+                  }
+                  @if (t.completed && t.completed_at) { <span class="due">Done {{ t.completed_at | date: 'd MMM, HH:mm' }}</span> }
+                  @if (t.priority === 'high' && !t.completed) { <span class="prio">High priority</span> }
+                  @if (t.description) { <span class="desc">{{ t.description }}</span> }
+                </span>
+              </div>
+              <div class="actions">
+                @if (!t.completed) {
+                  <button class="icon-btn" (click)="focusOn(t)" title="Focus on this task" aria-label="Focus on this task"><i class="fa-solid fa-stopwatch"></i></button>
+                }
+                <button class="icon-btn" (click)="openEdit(t)" title="Edit" aria-label="Edit task"><i class="fa-regular fa-pen-to-square"></i></button>
+                <button class="icon-btn danger" (click)="remove(t)" title="Delete" aria-label="Delete task"><i class="fa-regular fa-trash-can"></i></button>
+              </div>
+            </li>
+          }
+        </ul>
+      </section>
+    } @empty {
+      <div class="panel empty"><i class="fa-solid fa-mug-saucer"></i><h3>{{ emptyText() }}</h3></div>
+    }
+  }
+</div>
+
+@if (editing()) {
+  <div class="modal-veil" (click)="editing.set(null)">
+    <form class="modal" (click)="$event.stopPropagation()" (ngSubmit)="saveEdit()">
+      <div class="modal-head">
+        <h2>Edit task</h2>
+        <button type="button" class="icon-btn" (click)="editing.set(null)" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="stack">
+        <label class="field"><span>Title</span><input class="input" name="t" [(ngModel)]="form.title" required></label>
+        <label class="field"><span>Details</span><textarea class="textarea" name="d" [(ngModel)]="form.description" placeholder="Steps, links, page numbers…"></textarea></label>
+        <div class="grid-2">
+          <label class="field"><span>Subject</span>
+            <select class="select" name="s" [(ngModel)]="form.subject">
+              <option [ngValue]="null">No subject</option>
+              @for (s of subjects(); track s.id) { <option [ngValue]="s.id">{{ s.name }}</option> }
+            </select>
+          </label>
+          <label class="field"><span>Priority</span>
+            <select class="select" name="p" [(ngModel)]="form.priority">
+              @for (p of priorities; track p.id) { <option [ngValue]="p.id">{{ p.label }}</option> }
+            </select>
+          </label>
+          <label class="field"><span>Due date</span><input class="input" type="date" name="due" [(ngModel)]="form.due_date"></label>
+          <label class="field toggle"><span>Status</span>
+            <span class="switch-row"><input type="checkbox" name="c" [(ngModel)]="form.completed"> Completed</span>
+          </label>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn" (click)="editing.set(null)">Cancel</button>
+        <button type="submit" class="btn primary">Save task</button>
+      </div>
+    </form>
+  </div>
+}

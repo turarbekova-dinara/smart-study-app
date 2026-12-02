@@ -1,0 +1,186 @@
+<div class="page">
+  <header class="page-head">
+    <div>
+      <h1>Analytics</h1>
+      <p>Your focus time for {{ rangeLabel() }}@if (selectedSubject(); as s) { in <strong>{{ s.name }}</strong>}@else if (subject() === 'none') { without a subject}.</p>
+    </div>
+  </header>
+
+  <!-- filters: one row above everything they scope -->
+  <div class="filters">
+    <div class="seg" role="tablist" aria-label="Time range">
+      @for (r of ranges; track r.id) {
+        <button role="tab" [class.on]="range() === r.id" [attr.aria-selected]="range() === r.id" (click)="range.set(r.id)">{{ r.label }}</button>
+      }
+    </div>
+    <div class="chips" aria-label="Subject">
+      <button class="chip" [class.on]="subject() === null" (click)="subject.set(null)">All subjects</button>
+      @for (s of subjects(); track s.id) {
+        <button class="chip" [class.on]="subject() === '' + s.id" (click)="pickSubject(s.id)"><span class="dot" [style.background]="s.color"></span>{{ s.name }}</button>
+      }
+      <button class="chip" [class.on]="subject() === 'none'" (click)="pickSubject('none')"><span class="dot none"></span>No subject</button>
+    </div>
+  </div>
+
+  @if (error()) {
+    <div class="panel empty"><i class="fa-solid fa-plug-circle-xmark"></i><h3>Analytics didn’t load</h3><p>{{ error() }}</p><button class="btn" (click)="load()">Try again</button></div>
+  } @else if (data(); as d) {
+    <div class="body" [class.dim]="loading()">
+
+      <!-- figures -->
+      <section class="tiles">
+        <div class="tile hero panel">
+          <span class="t-label">Total focus</span>
+          <span class="t-hero">{{ fmt(d.total_minutes) }}</span>
+          @if (delta(); as x) {
+            <span class="t-delta" [class.up]="x.up" [class.down]="!x.up">
+              <i [class]="x.up ? 'fa-solid fa-arrow-trend-up' : 'fa-solid fa-arrow-trend-down'"></i>
+              @if (x.pct !== null) { {{ x.up ? '+' : '' }}{{ x.pct }}% } @else { New }
+              <span class="vs">vs {{ prevLabel() }} ({{ fmt(d.previous_total ?? 0) }})</span>
+            </span>
+          }
+        </div>
+        <div class="tile panel"><span class="t-label">Daily average</span><span class="t-val">{{ fmt(Math.round(d.avg_minutes_per_day)) }}</span></div>
+        <div class="tile panel"><span class="t-label">Focus blocks</span><span class="t-val">{{ d.sessions }}</span></div>
+        @if (d.range !== 'day') {
+          <div class="tile panel"><span class="t-label">Days you studied</span><span class="t-val">{{ d.active_days }}</span></div>
+          <div class="tile panel"><span class="t-label">Days goal reached</span><span class="t-val">{{ d.goal_days }}</span><span class="t-sub">goal {{ fmt(d.goal_minutes) }}</span></div>
+        }
+        <div class="tile panel"><span class="t-label">Tasks completed</span><span class="t-val">{{ d.tasks_done }}</span></div>
+      </section>
+
+      @if (selectedSubject(); as s) {
+        <section class="panel subj-card">
+          <span class="swatch" [style.background]="s.color"></span>
+          <div class="subj-main">
+            <h2>{{ s.name }}</h2>
+            <p class="muted small">{{ fmt(d.all_time_minutes) }} focused in total · {{ d.tasks_completed_all_time }} of {{ d.tasks_total }} tasks done</p>
+            <div class="meter" role="meter" [attr.aria-valuenow]="d.tasks_completed_all_time" aria-valuemin="0" [attr.aria-valuemax]="d.tasks_total" [attr.aria-label]="'Tasks done in ' + s.name">
+              <i [style.width.%]="d.tasks_total ? d.tasks_completed_all_time / d.tasks_total * 100 : 0" [style.background]="s.color"></i>
+            </div>
+          </div>
+          <strong class="subj-pct">{{ d.tasks_total ? ((d.tasks_completed_all_time / d.tasks_total) * 100).toFixed(0) : 0 }}%</strong>
+        </section>
+      }
+
+      @if (d.total_minutes === 0) {
+        <div class="panel empty">
+          <i class="fa-solid fa-chart-column"></i>
+          <h3>No focus time in this period yet</h3>
+          <p>Finish a focus block on the Focus page and it shows up here.</p>
+          <a class="btn primary" routerLink="/focus">Start the timer</a>
+        </div>
+      } @else {
+        <!-- per-bucket bars -->
+        <section class="panel chart-card">
+          <div class="card-head">
+            <h2>Focus per {{ d.range === 'day' ? 'hour' : (d.range === 'week' || d.range === 'month') ? 'day' : 'month' }}</h2>
+            <button class="btn sm ghost" (click)="showTable.set(!showTable())">{{ showTable() ? 'Show chart' : 'Show as table' }}</button>
+          </div>
+
+          @if (!showTable()) {
+            <div class="plot" #barPlot>
+              <svg [attr.viewBox]="'0 0 ' + barW() + ' ' + H" role="img" [attr.aria-label]="'Focus minutes per period, total ' + fmt(d.total_minutes)">
+                @for (t of scale().ticks; track t) {
+                  <line class="grid" [attr.x1]="PAD.l" [attr.x2]="barW() - PAD.r" [attr.y1]="y(t)" [attr.y2]="y(t)" />
+                  <text class="ax" [attr.x]="PAD.l - 8" [attr.y]="y(t) + 4" text-anchor="end">{{ axisLabel(t) }}</text>
+                }
+                @if (showGoalLine()) {
+                  <line class="goal" [attr.x1]="PAD.l" [attr.x2]="barW() - PAD.r" [attr.y1]="y(d.goal_minutes)" [attr.y2]="y(d.goal_minutes)" />
+                  <text class="goal-t" [attr.x]="barW() - PAD.r" [attr.y]="y(d.goal_minutes) - 6" text-anchor="end">Daily goal</text>
+                }
+                @for (b of bars(); track $index; let i = $index) {
+                  <g class="bar" [class.hov]="hoverBar() === i" tabindex="0" (pointerenter)="hoverBar.set(i)" (pointerleave)="hoverBar.set(null)"
+                     (focus)="hoverBar.set(i)" (blur)="hoverBar.set(null)" [attr.aria-label]="b.full + ': ' + fmt(b.minutes)">
+                    <rect class="hit" [attr.x]="b.x - 6" [attr.y]="PAD.t" [attr.width]="b.w + 12" [attr.height]="H - PAD.t - PAD.b" />
+                    @if (b.path) { <path [attr.d]="b.path" [style.fill]="b.current ? 'var(--lamp)' : seriesColor()" /> }
+                    @if (b.tick) { <text class="ax" [attr.x]="b.x + b.w / 2" [attr.y]="H - 8" text-anchor="middle">{{ b.tick }}</text> }
+                  </g>
+                }
+                @if (d.best; as best) {
+                  @for (b of bars(); track $index) {
+                    @if (b.full === fullLabel(best.label) && b.minutes > 0 && hoverBar() === null) {
+                      <text class="peak" [attr.x]="b.x + b.w / 2" [attr.y]="b.y - 6" text-anchor="middle">{{ axisLabel(b.minutes) }}</text>
+                    }
+                  }
+                }
+              </svg>
+              @if (hoverBar() !== null) {
+                @let b = bars()[hoverBar()!];
+                <div class="tip" [style.left.%]="barTipX(b)" [style.top.px]="0">
+                  <strong>{{ fmt(b.minutes) }}</strong>
+                  <span>{{ b.full }}</span>
+                </div>
+              }
+            </div>
+            <p class="foot faint small"><span class="key" [style.background]="seriesColor()"></span> Focus time
+              <span class="key now"></span> {{ d.range === 'day' ? 'This hour' : (d.range === 'year' || d.range === 'all') ? 'This month' : 'Today' }}
+              @if (d.best; as best) { · Best: {{ fullLabel(best.label) }}, {{ fmt(best.minutes) }} }</p>
+          } @else {
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>{{ d.range === 'day' ? 'Hour' : (d.range === 'year' || d.range === 'all') ? 'Month' : 'Day' }}</th><th>Focus</th></tr></thead>
+                <tbody>
+                  @for (b of bars(); track $index) { <tr [class.zero]="!b.minutes"><td>{{ b.full }}</td><td>{{ fmt(b.minutes) }}</td></tr> }
+                </tbody>
+                <tfoot><tr><td>Total</td><td>{{ fmt(d.total_minutes) }}</td></tr></tfoot>
+              </table>
+            </div>
+          }
+        </section>
+
+        <div class="cols">
+          <!-- cumulative progress -->
+          <section class="panel chart-card">
+            <div class="card-head"><h2>Progress over {{ rangeLabel() }}</h2></div>
+            @if (line(); as l) {
+              <div class="plot" #linePlot>
+                <svg [attr.viewBox]="'0 0 ' + lineW() + ' ' + H" role="img" [attr.aria-label]="'Running total of focus time, reaching ' + fmt(l.total)"
+                     (pointermove)="onLineMove($event)" (pointerleave)="hoverLine.set(null)">
+                  @for (t of l.ticks; track $index) {
+                    <line class="grid" [attr.x1]="PAD.l" [attr.x2]="lineW() - PAD.r" [attr.y1]="t.y" [attr.y2]="t.y" />
+                    <text class="ax" [attr.x]="PAD.l - 8" [attr.y]="t.y + 4" text-anchor="end">{{ axisLabel(t.v) }}</text>
+                  }
+                  <path class="area" [attr.d]="l.area" [style.fill]="seriesColor()" />
+                  <path class="line" [attr.d]="l.path" [style.stroke]="seriesColor()" />
+                  @if (hoverLine() !== null) {
+                    <line class="cross" [attr.x1]="l.pts[hoverLine()!][0]" [attr.x2]="l.pts[hoverLine()!][0]" [attr.y1]="PAD.t" [attr.y2]="H - PAD.b" />
+                    <circle class="dot" [attr.cx]="l.pts[hoverLine()!][0]" [attr.cy]="l.pts[hoverLine()!][1]" r="5" [style.fill]="seriesColor()" />
+                  } @else {
+                    <circle class="dot" [attr.cx]="l.end[0]" [attr.cy]="l.end[1]" r="5" [style.fill]="seriesColor()" />
+                    <text class="peak" [attr.x]="l.end[0] - 10" [attr.y]="l.end[1] + 20" text-anchor="end">{{ fmt(l.total) }}</text>
+                  }
+                  <rect class="hit" [attr.x]="PAD.l" [attr.y]="PAD.t" [attr.width]="lineW() - PAD.l - PAD.r" [attr.height]="H - PAD.t - PAD.b" />
+                </svg>
+                @if (hoverLine() !== null) {
+                  <div class="tip" [style.left.%]="lineTipX(hoverLine()!)" [style.top.px]="0">
+                    <strong>{{ fmt(l.cum[hoverLine()!]) }}</strong>
+                    <span>by {{ bars()[hoverLine()!].full }}</span>
+                  </div>
+                }
+              </div>
+            }
+          </section>
+
+          <!-- by subject -->
+          <section class="panel chart-card">
+            <div class="card-head"><h2>By subject</h2><span class="faint small">click to filter</span></div>
+            <ul class="subjects">
+              @for (b of d.by_subject; track b.name) {
+                <li>
+                  <button class="subj-row" [class.on]="subject() === (b.id === null ? 'none' : '' + b.id)" (click)="pickSubject(b.id === null ? 'none' : b.id)">
+                    <span class="name"><span class="sw" [style.background]="b.color"></span>{{ b.name }}</span>
+                    <span class="track"><i [style.width.%]="b.minutes / (d.by_subject[0].minutes || 1) * 100" [style.background]="b.color"></i></span>
+                    <span class="val">{{ fmt(b.minutes) }} <em>{{ (b.minutes / (subjectTotal() || 1) * 100).toFixed(0) }}%</em></span>
+                  </button>
+                </li>
+              }
+            </ul>
+          </section>
+        </div>
+      }
+    </div>
+  } @else {
+    <div class="skeleton" style="height: 420px"></div>
+  }
+</div>

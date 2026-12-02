@@ -1,11 +1,11 @@
 import { bootstrapApplication } from '@angular/platform-browser';
-import { AppComponent } from './app/app.component';
+import { AppComponent } from './app/app';
+import { appConfig } from './app/app.config';
+import { environment } from './environments/environment';
 
-import { provideRouter } from '@angular/router';
-import { routes } from './app/app.routes';
+bootstrapApplication(AppComponent, appConfig).catch(err => console.error(err));
 
-import { provideHttpClient } from '@angular/common/http';
-
-bootstrapApplication(AppComponent, {
-  providers: [ provideRouter(routes), provideHttpClient() ]
-});
+// offline support + "install app" on phones (production builds only)
+if (environment.production && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+}

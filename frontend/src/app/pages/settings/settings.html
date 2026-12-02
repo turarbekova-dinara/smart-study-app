@@ -1,0 +1,113 @@
+<div class="page narrow">
+  <header class="page-head">
+    <div>
+      <h1>Settings</h1>
+      <p>Signed in as <strong>{{ auth.profile()?.username }}</strong>
+        @if (auth.profile()?.date_joined; as d) { · member since {{ d | date: 'MMMM y' }} }</p>
+    </div>
+  </header>
+
+  <section class="panel sec">
+    <h2>Profile</h2>
+    @if (!auth.profile()?.email) {
+      <p class="warn"><i class="fa-solid fa-circle-exclamation"></i> Add your email - without it you can’t reset a forgotten password.</p>
+    }
+    <form class="stack" (ngSubmit)="saveProfile()">
+      <div class="grid-2">
+        <label class="field"><span>Display name</span><input class="input" name="dn" [(ngModel)]="profile.display_name" [placeholder]="auth.profile()?.username ?? ''"></label>
+        <label class="field"><span>Email</span><input class="input" type="email" name="em" [(ngModel)]="profile.email"></label>
+      </div>
+      <div class="field">
+        <span>Daily focus goal</span>
+        <div class="chips">
+          @for (g of goals; track g) {
+            <button type="button" class="chip" [class.on]="profile.daily_goal_minutes === g" (click)="profile.daily_goal_minutes = g">
+              {{ g < 60 ? g + ' min' : g / 60 + (g === 60 ? ' hour' : ' hours') }}
+            </button>
+          }
+        </div>
+      </div>
+      <div><button class="btn primary" type="submit" [disabled]="savingProfile()">Save profile</button></div>
+    </form>
+  </section>
+
+  <section class="panel sec">
+    <h2>Appearance</h2>
+    <div class="theme-row">
+      <button class="theme-opt" [class.on]="theme.theme() === 'dark'" (click)="theme.setTheme('dark')"><i class="fa-regular fa-moon"></i> Dark</button>
+      <button class="theme-opt" [class.on]="theme.theme() === 'light'" (click)="theme.setTheme('light')"><i class="fa-regular fa-sun"></i> Light</button>
+    </div>
+    <app-appearance-picker [large]="true" />
+  </section>
+
+  <section class="panel sec">
+    <h2>Subjects</h2>
+    <p class="muted small">Group tasks, notes and focus time by course.</p>
+    <ul class="subjects">
+      @for (s of subjects(); track s.id) {
+        <li>
+          <div class="sw-wrap">
+            <button class="sw" [style.background]="s.color" (click)="colorFor.set(colorFor() === s.id ? null : s.id)" aria-label="Change colour"></button>
+            @if (colorFor() === s.id) {
+              <div class="palette panel">
+                @for (c of colors; track c) { <button class="sw" [style.background]="c" (click)="recolor(s, c)" [attr.aria-label]="c"></button> }
+              </div>
+            }
+          </div>
+          <input class="name" [value]="s.name" (blur)="rename(s, $any($event.target).value)" (keydown.enter)="$any($event.target).blur()" aria-label="Subject name">
+          <span class="faint small">{{ s.task_count }} open task{{ s.task_count === 1 ? '' : 's' }}</span>
+          <button class="icon-btn danger" (click)="removeSubject(s)" [attr.aria-label]="'Delete ' + s.name"><i class="fa-regular fa-trash-can"></i></button>
+        </li>
+      }
+    </ul>
+    <form class="add-row" (ngSubmit)="addSubject()">
+      <input class="input" name="ns" [(ngModel)]="newSubject" placeholder="New subject, e.g. Physics">
+      <button class="btn" type="submit" [disabled]="!newSubject.trim()">Add subject</button>
+    </form>
+  </section>
+
+  <section class="panel sec">
+    <h2>Password</h2>
+    <form class="stack" (ngSubmit)="changePassword()">
+      <label class="field"><span>Current password</span><input class="input" type="password" name="o" autocomplete="current-password" [(ngModel)]="pw.old"></label>
+      <div class="grid-2">
+        <label class="field"><span>New password</span><input class="input" type="password" name="n" autocomplete="new-password" [(ngModel)]="pw.next"></label>
+        <label class="field"><span>Repeat new password</span><input class="input" type="password" name="r" autocomplete="new-password" [(ngModel)]="pw.repeat"></label>
+      </div>
+      @if (pwError()) { <p class="err">{{ pwError() }}</p> }
+      <div><button class="btn" type="submit" [disabled]="!pw.old || !pw.next">Change password</button></div>
+    </form>
+  </section>
+
+  <section class="panel sec">
+    <h2>Your data</h2>
+    <p class="muted small">Download everything Smart Study stores about you, or delete your account for good.</p>
+    <div class="data-row">
+      <button class="btn" (click)="exportData()"><i class="fa-solid fa-download"></i> Download my data</button>
+      <button class="btn danger" (click)="deleting.set(true)"><i class="fa-regular fa-trash-can"></i> Delete account</button>
+    </div>
+  </section>
+
+  <button class="btn logout" (click)="logout()"><i class="fa-solid fa-arrow-right-from-bracket"></i> Log out</button>
+</div>
+
+@if (deleting()) {
+  <div class="modal-veil" (click)="deleting.set(false)">
+    <form class="modal" (click)="$event.stopPropagation()" (ngSubmit)="deleteAccount()">
+      <div class="modal-head">
+        <h2>Delete your account?</h2>
+        <button type="button" class="icon-btn" (click)="deleting.set(false)" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <p class="muted">This permanently deletes your account with all tasks, notes, events, subjects and focus history.
+        It can’t be undone - download your data first if you want a copy.</p>
+      <label class="field" style="margin-top: 16px"><span>Password</span>
+        <input class="input" type="password" name="dp" autocomplete="current-password" [(ngModel)]="deletePassword" autofocus>
+      </label>
+      @if (deleteError()) { <p class="err" style="margin-top: 10px">{{ deleteError() }}</p> }
+      <div class="modal-actions">
+        <button type="button" class="btn" (click)="deleting.set(false)">Keep my account</button>
+        <button type="submit" class="btn del">Delete forever</button>
+      </div>
+    </form>
+  </div>
+}

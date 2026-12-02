@@ -1,21 +1,24 @@
-import { Component } from '@angular/core';
-import { RouterOutlet, Router } from '@angular/router';
-import { SidebarComponent } from './components/sidebar/sidebar.component';
-import { CommonModule } from '@angular/common';
+import { Component, inject } from '@angular/core';
+import { RouterOutlet } from '@angular/router';
+import { BackdropComponent } from './layout/backdrop';
+import { ToastsComponent } from './layout/toasts';
+import { ThemeService } from './core/theme.service';
+import { installInteractions } from './core/interactions';
+import { CommandPaletteComponent } from './layout/command-palette';
 
 @Component({
   selector: 'app-root',
-  standalone: true,
-  imports: [CommonModule,RouterOutlet, SidebarComponent],
-  templateUrl: './app.html',
+  imports: [RouterOutlet, BackdropComponent, ToastsComponent, CommandPaletteComponent],
+  template: `
+    <app-backdrop />
+    <router-outlet />
+    <app-toasts />
+    <app-command-palette />
+  `,
 })
 export class AppComponent {
-  constructor(private router: Router) {
-  }
-  isLoggedIn(): boolean {
-    return localStorage.getItem('isLoggedIn') === 'true';
-  }
-  isLoginPage(): boolean{
-    return this.router.url === '/login' || this.router.url === '/';
-  }
+  // instantiate early so the theme is applied on every page
+  private theme = inject(ThemeService);
+
+  constructor() { installInteractions(); }
 }

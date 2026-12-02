@@ -1,0 +1,7 @@
+$kind: http-request
+name: logout
+url: http://127.0.0.1:8000/api/auth/logout/
+method: POST
+headers:
+  Authorization: Token PASTE_TOKEN_FROM_LOGIN
+order: 10

@@ -1,30 +1,150 @@
-<div class="lecture">
-  <h2>Interesting lecture</h2>
-  <input
-    type="text"
-    placeholder="Paste lecture link here"
-    [(ngModel)]="lectureLink">
-  <button (click)="loadLecture()">
-    Open Lecture
-  </button>
-  <div class="lecture-viewer" *ngIf="safeLectureLink">
-    <iframe
-      width="100%"
-      height="300"
-      [src]="safeLectureLink">
-    </iframe>
-  </div>
-  <!-- subway surfers video -->
-  <div class="video">
-    <iframe
-      width="100%"
-      height="300"
-      src="https://www.youtube.com/embed/vTfD20dbxho"
-      title="Subway Surfers Gameplay"
-      frameborder="0"
-      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-      allowfullscreen>
+<div class="page">
+  <header class="page-head">
+    <div>
+      <h1>Notes</h1>
+      <p>Lecture notes, formulas and links - searchable, grouped by subject.</p>
+    </div>
+    <button class="btn primary" (click)="create()"><i class="fa-solid fa-plus"></i> New note</button>
+  </header>
 
-    </iframe>
+  <div class="toolbar">
+    <label class="search">
+      <i class="fa-solid fa-magnifying-glass"></i>
+      <input [ngModel]="search()" (ngModelChange)="search.set($event)" placeholder="Search notes" aria-label="Search notes">
+    </label>
+    <div class="chips">
+      <button class="chip" [class.on]="subjectFilter() === null" (click)="subjectFilter.set(null)">All</button>
+      @for (s of subjects(); track s.id) {
+        <button class="chip" [class.on]="subjectFilter() === s.id" (click)="subjectFilter.set(subjectFilter() === s.id ? null : s.id)">
+          <span class="dot" [style.background]="s.color"></span>{{ s.name }}
+        </button>
+      }
+    </div>
   </div>
+
+  @if (loading()) {
+    <div class="masonry">@for (i of [1,2,3,4,5,6]; track i) { <div class="skeleton" [style.height.px]="120 + (i % 3) * 50"></div> }</div>
+  } @else if (loadError()) {
+    <div class="panel empty"><i class="fa-solid fa-plug-circle-xmark"></i><h3>Notes didn’t load</h3><p>{{ loadError() }}</p><button class="btn" (click)="load()">Try again</button></div>
+  } @else if (!visible().length) {
+    <div class="panel empty">
+      <i class="fa-regular fa-note-sticky"></i>
+      @if (notes().length) { <h3>No notes match your search.</h3> }
+      @else {
+        <h3>Your first note goes here</h3>
+        <p>Write down a formula, a definition or paste a lecture link.</p>
+        <button class="btn primary" (click)="create()">Write a note</button>
+      }
+    </div>
+  } @else {
+    @if (pinned().length) {
+      <h2 class="section">Pinned</h2>
+      <div class="masonry">
+        @for (n of pinned(); track n.id) { <ng-container *ngTemplateOutlet="card; context: { $implicit: n }" /> }
+      </div>
+    }
+    @if (others().length) {
+      @if (pinned().length) { <h2 class="section">Everything else</h2> }
+      <div class="masonry">
+        @for (n of others(); track n.id) { <ng-container *ngTemplateOutlet="card; context: { $implicit: n }" /> }
+      </div>
+    }
+  }
 </div>
+
+<ng-template #card let-n>
+  <article class="note" [attr.data-c]="n.color" tabindex="0" (click)="edit(n)" (keydown.enter)="edit(n)">
+    <button class="pin" [class.on]="n.pinned" (click)="togglePin(n, $event)" [attr.aria-label]="n.pinned ? 'Unpin note' : 'Pin note'">
+      <i class="fa-solid fa-thumbtack"></i>
+    </button>
+    <h3>{{ n.title }}</h3>
+    @if (n.content) { <p class="content">{{ n.content }}</p> }
+    @if (n.link) {
+      <span class="link"><i [class]="embed(n.link) ? 'fa-brands fa-youtube' : 'fa-solid fa-link'"></i> {{ host(n.link) }}</span>
+    }
+    <footer>
+      @if (n.subject_name) { <span>{{ n.subject_name }}</span> }
+      <span>{{ n.updated | date: 'd MMM' }}</span>
+    </footer>
+  </article>
+</ng-template>
+
+@if (editing() && studyMode() && embed(form.link)) {
+  <div class="modal-veil study-veil" (click)="close()">
+    <form class="study" [attr.data-c]="form.color" (click)="$event.stopPropagation()" (ngSubmit)="save()" (keydown)="onKey($event)">
+      <header class="study-bar">
+        <input class="st-title" name="title" [(ngModel)]="form.title" placeholder="Title" aria-label="Note title">
+        <select class="select st-subject" name="subject" [(ngModel)]="form.subject" aria-label="Subject">
+          <option [ngValue]="null">No subject</option>
+          @for (s of subjects(); track s.id) { <option [ngValue]="s.id">{{ s.name }}</option> }
+        </select>
+        <div class="swatches" aria-label="Colour">
+          @for (c of colors; track c) {
+            <button type="button" class="sw" [attr.data-c]="c" [class.on]="form.color === c" (click)="form.color = c" [attr.aria-label]="c"></button>
+          }
+        </div>
+        <button type="button" class="icon-btn" [class.pinned]="form.pinned" (click)="form.pinned = !form.pinned" [attr.aria-pressed]="form.pinned" title="Pin to the top"><i class="fa-solid fa-thumbtack"></i></button>
+        <button type="button" class="btn sm" (click)="toggleStudyMode()" title="Switch to the normal editor"><i class="fa-solid fa-table-columns"></i> Normal view</button>
+        @if (editing() !== 'new') {
+          <button type="button" class="icon-btn danger" (click)="remove($any(editing()))" title="Delete note" aria-label="Delete note"><i class="fa-regular fa-trash-can"></i></button>
+        }
+        <button type="submit" class="btn primary sm" [disabled]="saving()">Save note</button>
+        <button type="button" class="icon-btn" (click)="close()" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>
+      </header>
+      <div class="study-video">
+        <iframe [src]="embed(form.link)" title="Lecture video" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>
+      </div>
+      <div class="study-notes">
+        <textarea name="content" [(ngModel)]="form.content" placeholder="Take notes while you watch…  (Ctrl + S saves)" aria-label="Note text"></textarea>
+      </div>
+    </form>
+  </div>
+} @else if (editing()) {
+  <div class="modal-veil" (click)="close()">
+    <form class="modal wide editor" [attr.data-c]="form.color" (click)="$event.stopPropagation()" (ngSubmit)="save()" (keydown)="onKey($event)">
+      <div class="editor-main">
+        <input class="ed-title" name="title" [(ngModel)]="form.title" placeholder="Title" aria-label="Note title" autofocus>
+        <textarea class="ed-body" name="content" [(ngModel)]="form.content" placeholder="Start writing…" aria-label="Note text"></textarea>
+        @if (embed(form.link); as src) {
+          <div class="video"><iframe [src]="src" title="Lecture video" allow="encrypted-media; picture-in-picture" allowfullscreen></iframe></div>
+        }
+      </div>
+      <aside class="editor-side">
+        <div class="modal-head">
+          <span class="faint small">{{ editing() === 'new' ? 'New note' : 'Edit note' }}</span>
+          <button type="button" class="icon-btn" (click)="close()" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <label class="field"><span>Subject</span>
+          <select class="select" name="subject" [(ngModel)]="form.subject">
+            <option [ngValue]="null">No subject</option>
+            @for (s of subjects(); track s.id) { <option [ngValue]="s.id">{{ s.name }}</option> }
+          </select>
+        </label>
+        <label class="field"><span>Lecture or resource link</span>
+          <input class="input" name="link" [(ngModel)]="form.link" placeholder="https://youtube.com/…">
+        </label>
+        <div class="field">
+          <span>Colour</span>
+          <div class="swatches">
+            @for (c of colors; track c) {
+              <button type="button" class="sw" [attr.data-c]="c" [class.on]="form.color === c" (click)="form.color = c" [attr.aria-label]="c"></button>
+            }
+          </div>
+        </div>
+        <label class="pin-row"><input type="checkbox" name="pinned" [(ngModel)]="form.pinned"> Pin to the top</label>
+        @if (embed(form.link)) {
+          <button type="button" class="btn sm" (click)="toggleStudyMode()"><i class="fa-solid fa-film"></i> Video + notes view</button>
+        }
+        @if (form.link) { <a [href]="form.link" target="_blank" rel="noopener" class="small open-link"><i class="fa-solid fa-arrow-up-right-from-square"></i> Open link in a new tab</a> }
+
+        <div class="side-actions">
+          <button type="submit" class="btn primary" [disabled]="saving()">Save note</button>
+          @if (editing() !== 'new') {
+            <button type="button" class="btn danger" (click)="remove($any(editing()))"><i class="fa-regular fa-trash-can"></i> Delete</button>
+          }
+          <p class="faint small">Ctrl + S saves</p>
+        </div>
+      </aside>
+    </form>
+  </div>
+}

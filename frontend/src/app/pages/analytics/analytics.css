@@ -1,0 +1,83 @@
+.filters { display: flex; flex-wrap: wrap; gap: 12px 18px; align-items: center; margin-bottom: 22px; }
+.seg { display: inline-flex; padding: 4px; border-radius: 14px; background: var(--panel); border: 1px solid var(--line); backdrop-filter: blur(14px); }
+.seg button { height: 36px; padding: 0 16px; border: 0; border-radius: 10px; background: none; cursor: pointer; font-weight: 700; font-size: var(--fs-sm); color: var(--text-2); transition: background .2s, color .2s; }
+.seg button.on { background: var(--text); color: var(--ink); }
+.dot.none { background: transparent; border: 2px solid var(--text-3); }
+
+.body { transition: opacity .25s; }
+.body.dim { opacity: .5; }
+
+.tiles { display: grid; grid-template-columns: 1.9fr repeat(5, 1fr); gap: 14px; margin-bottom: 18px; align-items: stretch; }
+.tile { padding: 18px 20px; border-radius: var(--radius-lg); display: flex; flex-direction: column; gap: 4px; justify-content: flex-start; }
+.tile .t-val { margin-top: auto; }
+.t-label { font-size: var(--fs-xs); color: var(--text-2); font-weight: 600; }
+.t-val { font-family: var(--font-display); font-size: var(--fs-xl); font-weight: 700; }
+.t-sub { font-size: var(--fs-xs); color: var(--text-3); }
+.t-hero { white-space: nowrap; font-family: var(--font-display); font-size: 48px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.05; }
+.t-delta { font-size: var(--fs-sm); font-weight: 700; display: flex; gap: 6px; align-items: baseline; flex-wrap: wrap; }
+.t-delta.up { color: var(--mint); }
+.t-delta.down { color: var(--rose); }
+.t-delta .vs { color: var(--text-3); font-weight: 500; }
+
+.subj-card { display: flex; align-items: center; gap: 18px; padding: 18px 22px; border-radius: var(--radius-lg); margin-bottom: 18px; }
+.subj-card .swatch { width: 14px; height: 54px; border-radius: 6px; flex: none; }
+.subj-main { flex: 1; display: flex; flex-direction: column; gap: 6px; }
+.subj-main h2 { font-size: var(--fs-lg); }
+.meter { height: 8px; border-radius: 99px; background: var(--panel-2); overflow: hidden; }
+.meter i { display: block; height: 100%; border-radius: 99px; transition: width .8s var(--ease); }
+.subj-pct { font-family: var(--font-display); font-size: var(--fs-xl); }
+
+.chart-card { padding: 20px 22px 16px; border-radius: var(--radius-lg); margin-bottom: 18px; }
+.card-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; gap: 10px; }
+.card-head h2 { font-size: var(--fs-md); font-family: var(--font-body); letter-spacing: 0; }
+.cols { display: grid; grid-template-columns: 1.25fr 1fr; gap: 18px; }
+.cols > * { min-width: 0; }
+
+.plot { position: relative; }
+.plot svg { width: 100%; height: auto; display: block; overflow: visible; touch-action: none; }
+.grid { stroke: var(--line); stroke-width: 1; }
+.ax { fill: var(--text-3); font-size: 11.5px; font-family: var(--font-body); font-variant-numeric: tabular-nums; }
+.goal { stroke: var(--lamp); stroke-width: 1; opacity: .8; }
+.goal-t { fill: var(--text-2); font-size: 11px; font-weight: 700; }
+.bar path { transition: filter .15s; }
+.bar.hov path { filter: brightness(1.25); }
+.bar .hit { fill: transparent; cursor: pointer; }
+.bar:focus { outline: none; }
+.bar:focus-visible path { stroke: var(--text); stroke-width: 2; }
+.peak { fill: var(--text); font-size: 12px; font-weight: 700; }
+.area { opacity: .12; }
+.line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.dot { stroke: var(--panel-solid); stroke-width: 2; }
+.cross { stroke: var(--text-3); stroke-width: 1; }
+.hit { fill: transparent; }
+
+.tip { position: absolute; transform: translate(-50%, -100%); pointer-events: none; z-index: 5; margin-top: 6px;
+  display: flex; flex-direction: column; gap: 1px; padding: 8px 12px; border-radius: 10px; white-space: nowrap;
+  background: var(--panel-solid); border: 1px solid var(--line-2); box-shadow: var(--shadow); font-size: var(--fs-xs); color: var(--text-2); }
+.tip strong { font-size: var(--fs-md); color: var(--text); }
+
+.foot { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+.key { display: inline-block; width: 12px; height: 12px; border-radius: 3px; }
+.key.now { background: var(--lamp); margin-left: 10px; }
+
+.table-wrap { max-height: 340px; overflow: auto; }
+table { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); }
+th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+th { color: var(--text-3); font-weight: 600; font-size: var(--fs-xs); position: sticky; top: 0; background: var(--panel-solid); }
+td:last-child, th:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+tr.zero td { color: var(--text-3); }
+tfoot td { font-weight: 700; border-bottom: 0; }
+
+.subjects { list-style: none; display: flex; flex-direction: column; gap: 4px; }
+.subj-row { width: 100%; display: grid; grid-template-columns: minmax(0, 1.2fr) 1.4fr auto; gap: 14px; align-items: center; padding: 10px 8px; border: 0; border-radius: 10px; background: none; cursor: pointer; text-align: left; }
+.subj-row:hover, .subj-row.on { background: var(--panel-2); }
+.subj-row.on { box-shadow: inset 3px 0 0 var(--lamp); }
+.name { display: flex; align-items: center; gap: 9px; font-weight: 600; font-size: var(--fs-sm); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.sw { width: 10px; height: 10px; border-radius: 3px; flex: none; }
+.track { height: 10px; border-radius: 4px; background: var(--panel-2); overflow: hidden; }
+.track i { display: block; height: 100%; border-radius: 0 4px 4px 0; transition: width .8s var(--ease); }
+.val { font-size: var(--fs-sm); font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.val em { font-style: normal; color: var(--text-3); font-weight: 500; margin-left: 4px; }
+
+@media (max-width: 1100px) { .tiles { grid-template-columns: repeat(3, 1fr); } .tile.hero { grid-column: span 3; } .cols { grid-template-columns: 1fr; } }
+@media (max-width: 560px) { .tiles { grid-template-columns: 1fr 1fr; } .tile.hero { grid-column: span 2; } .t-hero { font-size: 40px; } }

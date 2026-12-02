@@ -1,1 +1,61 @@
-<full-calendar [options]="calendarOptions"></full-calendar>
+<div class="page">
+  <header class="page-head">
+    <div>
+      <h1>Calendar</h1>
+      <p>Click a day to add a class, exam or study session. Drag to reschedule.</p>
+    </div>
+    <button class="btn primary" (click)="openNew()"><i class="fa-solid fa-plus"></i> New event</button>
+  </header>
+
+  <div class="chips legend" aria-label="Show or hide event types">
+    @for (k of kinds; track k.id) {
+      <button class="chip" [class.off]="hidden().has(k.id)" (click)="toggleKind(k.id)" [attr.aria-pressed]="!hidden().has(k.id)">
+        <span class="dot" [style.background]="k.color"></span>{{ k.label }}
+      </button>
+    }
+    <button class="chip" [class.off]="!showTasks()" (click)="toggleTasks()" [attr.aria-pressed]="showTasks()">
+      <span class="dot task-dot"></span>Task due dates
+    </button>
+  </div>
+
+  <div class="panel cal-wrap">
+    <full-calendar [options]="calendarOptions" />
+  </div>
+</div>
+
+@if (editing()) {
+  <div class="modal-veil" (click)="editing.set(null)">
+    <form class="modal" (click)="$event.stopPropagation()" (ngSubmit)="save()">
+      <div class="modal-head">
+        <h2>{{ editing() === 'new' ? 'New event' : 'Edit event' }}</h2>
+        <button type="button" class="icon-btn" (click)="editing.set(null)" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="stack">
+        <label class="field"><span>Name</span><input class="input" name="title" [(ngModel)]="form.title" placeholder="e.g. Calculus midterm" autofocus></label>
+        <div class="field">
+          <span>Type</span>
+          <div class="chips">
+            @for (k of kinds; track k.id) {
+              <button type="button" class="chip" [class.on]="form.kind === k.id" (click)="form.kind = k.id">
+                <span class="dot" [style.background]="k.color"></span>{{ k.label }}
+              </button>
+            }
+          </div>
+        </div>
+        <div class="grid-3">
+          <label class="field"><span>Date</span><input class="input" type="date" name="date" [(ngModel)]="form.date" required></label>
+          <label class="field"><span>Starts</span><input class="input" type="time" name="st" [(ngModel)]="form.start_time"></label>
+          <label class="field"><span>Ends</span><input class="input" type="time" name="et" [(ngModel)]="form.end_time"></label>
+        </div>
+        <p class="faint small">Leave the times empty for an all-day event.</p>
+        <label class="field"><span>Notes</span><textarea class="textarea" name="d" [(ngModel)]="form.description" placeholder="Room, topics to revise…" style="min-height: 90px"></textarea></label>
+      </div>
+      <div class="modal-actions">
+        @if (editing() !== 'new') { <button type="button" class="btn danger" (click)="remove()"><i class="fa-regular fa-trash-can"></i> Delete</button> }
+        <span class="spacer"></span>
+        <button type="button" class="btn" (click)="editing.set(null)">Cancel</button>
+        <button type="submit" class="btn primary">{{ editing() === 'new' ? 'Add event' : 'Save event' }}</button>
+      </div>
+    </form>
+  </div>
+}

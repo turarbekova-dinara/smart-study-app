@@ -1,0 +1,10 @@
+$kind: http-request
+name: addevent
+url: http://127.0.0.1:8000/api/events/
+method: POST
+headers:
+  Authorization: Token PASTE_TOKEN_FROM_LOGIN
+body:
+  type: json
+  content: '{"title":"ML Quiz","date":"2026-12-12","start_time":"09:00","end_time":"10:00","kind":"exam"}'
+order: 9

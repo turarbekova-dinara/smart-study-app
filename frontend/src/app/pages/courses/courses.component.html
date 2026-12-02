@@ -1,22 +1,79 @@
-<div class="courses-page">
-  <h2 class="page-title">Available Courses</h2>
+<div class="page">
+  <header class="page-head">
+    <div>
+      <h1>Courses</h1>
+      <p>Video lectures to learn from. {{ doneCount() }} of {{ all().length }} finished.</p>
+    </div>
+    <button class="btn primary" (click)="adding.set(true)"><i class="fa-solid fa-plus"></i> Add a course</button>
+  </header>
 
-  <div class="courses-grid">
-    @for (course of courses; track course.title) {
-      <div class="course-card">
-        <div class="video-container">
-          <iframe
-            [src]="getSafeUrl(course.id)"
-            frameborder="0"
-            allowfullscreen>
-          </iframe>
+  <div class="chips cats">
+    @for (c of categories(); track c) {
+      <button class="chip" [class.on]="category() === c" (click)="category.set(c)">{{ c }}</button>
+    }
+  </div>
+
+  <div class="grid">
+    @for (c of visible(); track c.id) {
+      <article class="course panel">
+        <button class="thumb" (click)="watch(c)" [attr.aria-label]="'Watch ' + c.title">
+          <img [src]="thumb(c)" alt="" loading="lazy" (error)="$any($event.target).hidden = true">
+          <span class="fallback">{{ c.title }}</span>
+          <span class="play"><i class="fa-solid fa-play"></i></span>
+          @if (statusOf(c) === 'done') { <span class="badge done"><i class="fa-solid fa-check"></i> Finished</span> }
+        </button>
+        <div class="info">
+          <span class="cat">{{ c.category }}</span>
+          <h3>{{ c.title }}</h3>
+          <div class="row">
+            <span class="state" [attr.data-s]="statusOf(c)">{{ statusLabel(statusOf(c)) }}</span>
+            <span class="acts">
+              <button class="icon-btn" (click)="takeNotes(c)" title="Take notes" aria-label="Take notes for this course"><i class="fa-regular fa-note-sticky"></i></button>
+              @if (c.custom) { <button class="icon-btn danger" (click)="remove(c)" title="Remove" aria-label="Remove course"><i class="fa-regular fa-trash-can"></i></button> }
+            </span>
+          </div>
         </div>
-        <div class="course-details">
-          <span class="badge">{{ course.category }}</span>
-          <h3>{{ course.title }}</h3>
-          <p>Learn the fundamentals of {{ course.title.toLowerCase() }}</p>
-        </div>
-      </div>
+      </article>
     }
   </div>
 </div>
+
+@if (watching(); as c) {
+  <div class="modal-veil" (click)="watching.set(null)">
+    <div class="modal wide player" (click)="$event.stopPropagation()">
+      <div class="modal-head">
+        <div><span class="cat">{{ c.category }}</span><h2>{{ c.title }}</h2></div>
+        <button class="icon-btn" (click)="watching.set(null)" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="video"><iframe [src]="embed(c)" [title]="c.title" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div>
+      <div class="modal-actions">
+        <button class="btn" (click)="takeNotes(c)"><i class="fa-regular fa-note-sticky"></i> Take notes</button>
+        <button class="btn" [class.primary]="statusOf(c) !== 'done'" (click)="finish(c)">
+          <i class="fa-solid fa-check"></i> {{ statusOf(c) === 'done' ? 'Mark as not finished' : 'Mark as finished' }}
+        </button>
+      </div>
+    </div>
+  </div>
+}
+
+@if (adding()) {
+  <div class="modal-veil" (click)="adding.set(false)">
+    <form class="modal" (click)="$event.stopPropagation()" (ngSubmit)="add()">
+      <div class="modal-head">
+        <h2>Add a course</h2>
+        <button type="button" class="icon-btn" (click)="adding.set(false)" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="stack">
+        <label class="field"><span>YouTube link</span><input class="input" name="url" [(ngModel)]="draft.url" placeholder="https://www.youtube.com/watch?v=…" autofocus></label>
+        <label class="field"><span>Title</span><input class="input" name="title" [(ngModel)]="draft.title" placeholder="e.g. Linear Algebra, lecture 1"></label>
+        <label class="field"><span>Category</span><input class="input" name="cat" [(ngModel)]="draft.category" placeholder="e.g. Mathematics" list="cats"></label>
+        <datalist id="cats">@for (c of categories().slice(1); track c) { <option [value]="c"></option> }</datalist>
+        @if (draftError()) { <p class="err-text">{{ draftError() }}</p> }
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn" (click)="adding.set(false)">Cancel</button>
+        <button type="submit" class="btn primary">Add course</button>
+      </div>
+    </form>
+  </div>
+}

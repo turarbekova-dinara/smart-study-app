@@ -1,18 +1,18 @@
 from rest_framework import serializers
+
 from .models import Note
 
+
 class NoteSerializer(serializers.ModelSerializer):
-  class Meta:
-    model = Note
-    fields = "__all__"
-    read_only_fields = ["user"]
+    subject_name = serializers.CharField(source='subject.name', read_only=True, default=None)
 
+    class Meta:
+        model = Note
+        fields = ['id', 'title', 'content', 'color', 'pinned', 'link', 'subject',
+                  'subject_name', 'created', 'updated']
+        read_only_fields = ['created', 'updated']
 
-class LoginSerializer(serializers.Serializer):
-  username = serializers.CharField()
-  password = serializers.CharField()
-
-class RegisterSerializer(serializers.Serializer):
-  username = serializers.CharField()
-  password = serializers.CharField()
-  email = serializers.EmailField()
+    def validate_subject(self, value):
+        if value and value.user != self.context['request'].user:
+            raise serializers.ValidationError('Unknown subject.')
+        return value
