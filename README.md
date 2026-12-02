@@ -1,6 +1,6 @@
 # Smart Study Web App
 
-A productivity app for students: plan tasks, keep notes, schedule classes and exams, time focus blocks with a Pomodoro timer and study to rain or lo‑fi sounds — all in one place.
+A productivity app for students: plan tasks, keep notes, schedule classes and exams, time focus blocks with a Pomodoro timer and study to rain or lo‑fi sounds - all in one place.
 
 ## Team Members
 - Turarbekova Dinara
