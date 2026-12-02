@@ -1,5 +1,8 @@
 # Smart Study Web App
 
+🌐 **Live demo:** https://smart-study-app-weld.vercel.app
+Try it with `demo` / `demo12345`, or create your own account (data is saved in your browser).
+
 A productivity app for students: plan tasks, keep notes, schedule classes and exams, time focus blocks with a Pomodoro timer and study to rain or lo‑fi sounds - all in one place.
 
 ## Team Members
